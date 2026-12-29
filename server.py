@@ -6,7 +6,7 @@ from typing import Any, Dict, List
 
 import httpx
 from fastapi import FastAPI
-app=fastAPI()
+app=FastAPI()
 @app.get("/")
 def root():
     return {"message": "hello"}
