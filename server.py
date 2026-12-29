@@ -2,15 +2,10 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 import httpx
 from fastapi import FastAPI
-app=FastAPI()
-@app.get("/")
-def root():
-    return {"message": "hello"}
-    
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -20,9 +15,9 @@ DEFAULT_MEMORY: Dict[str, Any] = {
     "mode": "NORMAL",
     "rules": [
         "Always reply in sharp, practical Hinglish.",
-        "Keep focus on Class 10 boards and real execution."
+        "Keep focus on Class 10 boards and real execution.",
     ],
-    "history": []
+    "history": [],
 }
 
 
@@ -48,10 +43,6 @@ def try_calc(text: str) -> str | None:
 
 
 async def call_llm_brain(prompt: str, memory: Dict[str, Any]) -> str:
-    """
-    Plug any OpenAI-compatible or gateway endpoint via env vars.
-    Falls back to a memory-aware local synthesizer if no API key is set.
-    """
     api_url = os.getenv("LLM_API_URL", "").strip()
     api_key = os.getenv("LLM_API_KEY", "").strip()
     model = os.getenv("LLM_MODEL", "gpt-4o-mini").strip()
@@ -79,7 +70,6 @@ async def call_llm_brain(prompt: str, memory: Dict[str, Any]) -> str:
             data = res.json()
             return data["choices"][0]["message"]["content"].strip()
 
-    # Local fallback brain (when offline / no API key)
     recent_topics = [m["content"] for m in memory["history"][-4:] if m["role"] == "user"]
     rules_preview = ", ".join(memory["rules"][-3:]) or "none"
     return (
@@ -98,6 +88,11 @@ app.add_middleware(
 )
 
 
+@app.get("/")
+def root() -> Dict[str, str]:
+    return {"message": "hello", "status": "ok"}
+
+
 class ChatRequest(BaseModel):
     message: str
 
@@ -108,14 +103,12 @@ async def chat(req: ChatRequest) -> Dict[str, Any]:
     mem = load_memory()
     lower = text.lower()
 
-    # Tool 1: Self-instruction memory
     if lower.startswith(("remember ", "yaad rakh ", "याद रखो ")):
         rule = re.sub(r"^(remember|yaad rakh|याद रखो)\s+", "", text, flags=re.I).strip()
         mem["rules"].append(rule)
         save_memory(mem)
         return {"reply": f"Instruction saved in brain: {rule}", "memory": mem}
 
-    # Tool 2: Mode switch
     if "strict" in lower or "स्ट्रिक्ट" in lower:
         mem["mode"] = "STRICT"
         save_memory(mem)
@@ -126,7 +119,6 @@ async def chat(req: ChatRequest) -> Dict[str, Any]:
         save_memory(mem)
         return {"reply": "Mode NORMAL set ho gaya.", "memory": mem}
 
-    # Tool 3: Math engine
     calc_out = try_calc(text)
     if calc_out:
         mem["history"].append({"role": "user", "content": text})
@@ -134,7 +126,6 @@ async def chat(req: ChatRequest) -> Dict[str, Any]:
         save_memory(mem)
         return {"reply": calc_out, "memory": mem}
 
-    # Main LLM Brain
     reply = await call_llm_brain(text, mem)
     mem["history"].append({"role": "user", "content": text})
     mem["history"].append({"role": "assistant", "content": reply})
@@ -142,4 +133,3 @@ async def chat(req: ChatRequest) -> Dict[str, Any]:
     save_memory(mem)
 
     return {"reply": reply, "memory": mem}
-    
