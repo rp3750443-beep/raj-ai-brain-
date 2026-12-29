@@ -6,6 +6,10 @@ from typing import Any, Dict, List
 
 import httpx
 from fastapi import FastAPI
+@app.get("/")
+def root():
+    return {"message": "hello"}
+    
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
