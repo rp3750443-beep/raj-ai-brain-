@@ -1,3 +1,4 @@
+from fastapi.responses import FileResponse
 import json
 import os
 import re
@@ -133,3 +134,7 @@ async def chat(req: ChatRequest) -> Dict[str, Any]:
     save_memory(mem)
 
     return {"reply": reply, "memory": mem}
+@app.get("/")
+def root():
+    return FileResponse("index.html")
+    
