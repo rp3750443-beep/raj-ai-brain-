@@ -1,4 +1,3 @@
-from fastapi.responses import FileResponse
 import json
 import os
 import re
@@ -8,6 +7,7 @@ from typing import Any, Dict
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 MEMORY_FILE = Path("memory.json")
@@ -90,8 +90,12 @@ app.add_middleware(
 
 
 @app.get("/")
-def root() -> Dict[str, str]:
-    return {"message": "hello", "status": "ok"}
+def root():
+    for candidate in ("Index.html", "index.html"):
+        file_path = Path(candidate)
+        if file_path.exists():
+            return FileResponse(file_path)
+    return JSONResponse({"message": "hello", "status": "ok"})
 
 
 class ChatRequest(BaseModel):
@@ -134,7 +138,4 @@ async def chat(req: ChatRequest) -> Dict[str, Any]:
     save_memory(mem)
 
     return {"reply": reply, "memory": mem}
-@app.get("/")
-def root():
-    return FileResponse("index.html")
     
